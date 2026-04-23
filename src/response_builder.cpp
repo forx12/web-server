@@ -2,7 +2,7 @@
 #include "file_handler.h"
 #include<iostream>
 #include<sstream>
-static string buildErrorResponse(int status_code,const string& title,const string& message){
+static string buildErrorResponse(int status_code,const string& title,const string& message){//生成错误响应信息
     ostringstream errorstream;
     string error=
     "<!DOCTYPE html>\n"
@@ -23,7 +23,7 @@ static string buildErrorResponse(int status_code,const string& title,const strin
     errorstream<<error;
     return errorstream.str();
 }
-static string buildSuccessResponse(const string& content,const string& mime_type){
+static string buildSuccessResponse(const string& content,const string& mime_type){//生成正确响应信息
     ostringstream SuccessResponse;
     SuccessResponse<<"HTTP/1.1 200 OK\r\n";
     SuccessResponse<<"Content-Type: "<<mime_type<<"\r\n";

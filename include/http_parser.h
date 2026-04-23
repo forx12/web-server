@@ -1,9 +1,9 @@
 #ifndef HTTP_PARSE_H
-#define HTTP_PARSE_H
+#define HTTP_PARSE_H//http解析
 #include<string>
 #include<unordered_map>
 using namespace std;
-struct HttpRequest{
+struct HttpRequest{//http结构体
     string method;//方法
     string path;//路径
     string version;//版本

@@ -3,16 +3,16 @@
 #include<unordered_map>
 #include<sys/stat.h>
 #include<fstream>
-bool FileHandler::exists(const string& path_file){
+bool FileHandler::exists(const string& path_file){//查看文件是否存在
     struct stat buffer;
     return (stat(path_file.c_str(),&buffer)==0);
 }
-size_t FileHandler::size(const string& path_file){
+size_t FileHandler::size(const string& path_file){//获取文件大小
     struct stat buffer;
     if(stat(path_file.c_str(),&buffer)==0) return buffer.st_size;
     return -1;
 }
-string FileHandler::read(const string& path_file){
+string FileHandler::read(const string& path_file){//读取文件内容
     ifstream content_point(path_file,ios::binary|ios::ate);
     if(!content_point) return "";
     streamsize len=content_point.tellg();
@@ -21,11 +21,11 @@ string FileHandler::read(const string& path_file){
     if(!content_point.read(&content_file[0],len)) return "";
     return content_file;
 }
-string FileHandler::getMimeType(const string& path_file){
+string FileHandler::getMimeType(const string& path_file){//获取mime类型
     size_t pos=path_file.find_last_of('.');
     if(pos==string::npos) return "application/octet-stream";
     string ex_name=path_file.substr(pos+1);
-    unordered_map<string,string> total_mime={
+    unordered_map<string,string> total_mime={//常见mime类型
         {"html","text/html; charset=utf-8"},
         {"htm","text/html; charset=utf-8"},
         {"txt","text/plain; charset=utf-8"},

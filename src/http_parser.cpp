@@ -1,7 +1,7 @@
 #include "http_parser.h"
 #include<iostream>
 #include<sstream>
-void HttpRequest::print() const{
+void HttpRequest::print() const{//打印http请求信息结构体
     cout<<"http请求解析："<<endl;
     cout<<"--------------------------------------"<<endl;
     cout<<"方法："<<method<<endl;
@@ -13,19 +13,20 @@ void HttpRequest::print() const{
     }
     cout<<"--------------------------------------"<<endl;
 }
-HttpRequest HttpParser::parse(const char* request_string){
+HttpRequest HttpParser::parse(const char* request_string){//http请求解析
     istringstream request_data(request_string);
     string line;
     HttpRequest request_result;
-    if(getline(request_data,line)){
+    if(getline(request_data,line)){//解析请求行
         istringstream line_data(line);
         line_data>>request_result.method>>request_result.path>>request_result.version;
         if(!request_result.version.empty()&&request_result.version.back()=='\r') request_result.version.pop_back();
     }
-    while(getline(request_data,line)){
+    while(getline(request_data,line)){//解析请求头
         size_t pos=line.find(':');
         if(pos==string::npos) continue;
         string key=line.substr(0,pos),value=line.substr(pos+1);
+        //去除多余空格和换行符
         pos=key.find_first_not_of(" \r\n\t");
         if(pos!=string::npos) key.erase(0,pos);
         pos=key.find_last_not_of(" \r\n\t");
@@ -38,7 +39,7 @@ HttpRequest HttpParser::parse(const char* request_string){
     }
     return request_result;
 }
-bool HttpParser::isavl(const HttpRequest& req){
+bool HttpParser::isavl(const HttpRequest& req){//判断请求行是否合理
     if(req.method.empty()||req.path.empty()||req.version.empty()) return false;
     else if(!req.path.empty()&&req.path[0]!='/') return false;
     else if(!req.version.empty()&&req.version.find("HTTP/")!=0) return false;
