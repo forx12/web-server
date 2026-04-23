@@ -1,0 +1,10 @@
+{
+    "name":"hello!",
+    "id":1,
+    "double score":12.45,
+    "book":{
+        "myname":"hhhh",
+        "ohno":"hhhhe",
+        "good":"yesyes"
+    }
+}

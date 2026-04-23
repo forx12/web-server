@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>我的Web服务器</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 40px; }
+        h1 { color: #333; }
+        .container { max-width: 800px; margin: 0 auto; }
+        .file-list { background: #f5f5f5; padding: 20px; border-radius: 5px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>欢迎使用简易Web服务器！</h1>
+        <p>这是一个C++11实现的静态Web服务器。</p>
+        
+        <div class="file-list">
+            <h2>测试文件列表：</h2>
+            <ul>
+                <li><a href="/">首页 (index.html)</a></li>
+                <li><a href="/about.html">关于页面</a></li>
+                <li><a href="/test.txt">文本文件</a></li>
+                <li><a href="/data.json">JSON文件</a></li>
+                <li><a href="/nonexistent.html">不存在的文件（测试404）</a></li>
+                <li><a href="/error.txt">error文本文件</a></li>
+                <li><a href="/empty.txt">空文本文件（测试500）</a></li>
+                <li><a href="/..test.txt">遍历文本文件（测试403）</a></li>
+            </ul>
+        </div>
+        
+        <h3>服务器信息：</h3>
+        <p>当前时间: <span id="time"></span></p>
+        <p>这是一个静态文件，由服务器直接返回。</p>
+    </div>
+    
+    <script>
+        document.getElementById('time').textContent = new Date().toLocaleString();
+    </script>
+</body>
+</html>

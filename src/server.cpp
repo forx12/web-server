@@ -1,0 +1,112 @@
+#include "server.h"
+#include "http_parser.h"
+#include "response_builder.h"
+#include <iostream>
+#include <cstring>
+#include <csignal>
+#include <sys/socket.h>
+#include <unistd.h>
+#include <netinet/in.h>
+#include <arpa/inet.h>
+HttpServer* HttpServer::instance = nullptr;
+HttpServer::HttpServer(int port, const string& web_root)
+    :server_fd(-1),port(port),web_root(web_root),running(false){
+        instance=this;
+    }
+HttpServer::~HttpServer(){
+    stop();
+    instance=nullptr;
+}
+bool HttpServer::start(){
+    server_fd=socket(AF_INET,SOCK_STREAM,0);
+    if(server_fd<0){
+        cout<<"服务器创建失败"<<endl;
+        return 0;
+    }
+    cout<<"创建服务器成功"<<endl;
+    int opt=1;
+    setsockopt(server_fd,SOL_SOCKET,SO_REUSEADDR,&opt,sizeof(opt));
+    struct sockaddr_in server_ip;
+    server_ip.sin_family=AF_INET;
+    server_ip.sin_addr.s_addr=INADDR_ANY;
+    server_ip.sin_port=htons(8095);
+    if(bind(server_fd,(struct sockaddr*)&server_ip,sizeof(server_ip))<0){
+        cout<<"绑定ip端口失败"<<endl;
+        close(server_fd);
+        return 0;
+    }
+    cout<<"已经绑定端口：8095"<<endl;
+    if(listen(server_fd,5)<0){
+        cout<<"监听失败"<<endl;
+        close(server_fd);
+        return 0;
+    }
+    cout<<"监听开始"<<endl;
+    cout<<"访问http://localhost:8095"<<endl;
+    running=true;
+    return true;
+}
+void HttpServer::stop(){
+    running=false;
+    if(server_fd!=-1){
+        close(server_fd);
+        cout<<"服务器已关闭"<<endl;
+        server_fd=-1;
+    }
+}
+void HttpServer::run(){
+    int client_num=0;
+    signal(SIGINT,HttpServer::signalHandler);
+    while(running){
+        cout<<"等待客户端接入"<<endl;
+        struct sockaddr_in client_ip;
+        socklen_t len_client=sizeof(client_ip);
+        int client_fd=accept(server_fd,(struct sockaddr*)&client_ip,&len_client);
+        if(client_fd<0){
+            cout<<"客户端接入失败"<<endl;
+            continue;
+        }
+        client_num++;
+        cout<<client_num<<" 客户端接入"<<endl;
+        cout<<"--------------------------------------------"<<endl;
+        char client_ipaddr[INET_ADDRSTRLEN];
+        inet_ntop(AF_INET,&client_ip.sin_addr,client_ipaddr,sizeof(client_ipaddr));
+        cout<<"客户端地址："<<client_ipaddr<<" 客户端端口号："<<ntohs(client_ip.sin_port)<<endl;
+        HttpServer::handleClient(client_fd);
+        close(client_fd);
+        cout<<"客户端已经关闭"<<endl;
+        cout<<"--------------------------------------------"<<endl;
+    }
+}
+void HttpServer::handleClient(int client_fd){
+    char client_http_message[4096]={0};
+    int http_message_len=recv(client_fd,client_http_message,sizeof(client_http_message)-1,0);
+    if(http_message_len==0) cout<<"客户端已断开"<<endl;
+    else if(http_message_len<0) cout<<"接收客户端信息失败"<<endl;
+    else{
+        cout<<"已经接收到客户端请求"<<endl;
+        cout<<"请求信息长度为: "<<http_message_len<<endl;
+        client_http_message[http_message_len]='\0';
+        cout<<"接收开始："<<endl;
+        cout<<"--------------------------------------------"<<endl;
+        cout<<client_http_message<<endl;
+        cout<<"--------------------------------------------"<<endl;
+        cout<<"接收接收："<<endl;
+        HttpRequest request_data=HttpParser::parse(client_http_message);
+        cout<<"接收到的信息："<<endl;
+        cout<<"--------------------------------------------"<<endl;
+        request_data.print();
+        cout<<"--------------------------------------------"<<endl;
+        string send_message=Response_Builder::bulid(request_data);
+        send(client_fd,send_message.c_str(),send_message.length(),0);
+        cout<<"已经发送http响应"<<endl;
+    }
+}
+void HttpServer::signalHandler(int signum){
+    if(signum==SIGINT){
+        cout<<"接收到中断信号，客户端接入后将关闭客户端接口"<<endl;
+        if(instance){
+            instance->running=false;
+        }
+    }
+}

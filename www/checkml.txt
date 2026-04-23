@@ -1,0 +1,5 @@
+检查cpp文件
+g++ -c file_handler.cpp -o file_handler.o -I../include
+echo $?
+检查头文件语法问题
+g++ -fsyntax-only http_parser.h
