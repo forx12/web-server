@@ -1,0 +1,24 @@
+# 编译产物
+*.o
+*.a
+*.so
+*.exe
+server
+webserver
+*.out
+
+# 编译目录
+build/
+bin/
+obj/
+
+# 日志文件
+*.log
+
+# IDE配置
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
