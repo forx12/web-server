@@ -1,6 +1,7 @@
 #include "server.h"
 #include "http_parser.h"
 #include "response_builder.h"
+#include "thread_pool.h"
 #include <iostream>
 #include <cstring>
 #include <csignal>
@@ -10,11 +11,15 @@
 #include <arpa/inet.h>
 HttpServer* HttpServer::instance = nullptr;
 HttpServer::HttpServer(int port, const string& web_root)//设置默认参数
-    :server_fd(-1),port(port),web_root(web_root),running(false){
+    :server_fd(-1),port(port),web_root(web_root),running(false),thread_pool(nullptr){
         instance=this;
     }
 HttpServer::~HttpServer(){
     stop();
+    if(thread_pool){
+        delete thread_pool;
+        thread_pool=nullptr;
+    }
     instance=nullptr;
 }
 bool HttpServer::start(){
@@ -55,6 +60,7 @@ void HttpServer::stop(){
     }
 }
 void HttpServer::run(){
+    thread_pool=new ThreadPool(4);
     int client_num=0;//接入客户端的数量
     signal(SIGINT,HttpServer::signalHandler);//将ctrlc信号和信号接收函数绑定
     while(running){
@@ -72,11 +78,17 @@ void HttpServer::run(){
         char client_ipaddr[INET_ADDRSTRLEN];
         inet_ntop(AF_INET,&client_ip.sin_addr,client_ipaddr,sizeof(client_ipaddr));//二进制地址转化为常规地址
         cout<<"客户端地址："<<client_ipaddr<<" 客户端端口号："<<ntohs(client_ip.sin_port)<<endl;
-        HttpServer::handleClient(client_fd);//调用客户端操作函数
-        close(client_fd);
-        cout<<"客户端已经关闭"<<endl;
-        cout<<"--------------------------------------------"<<endl;
+        thread_pool->enqueue([this,client_fd]{
+            HttpServer::handleClient(client_fd);//调用客户端操作函数
+            close(client_fd);
+            cout<<"线程池：客户端已经关闭"<<endl;
+            cout<<"--------------------------------------------"<<endl;
+        });
+        cout << "主线程：已将任务提交到线程池" << endl;
+        cout << "--------------------------------------------" << endl;
     }
+    delete thread_pool;
+    thread_pool=nullptr;
 }
 void HttpServer::handleClient(int client_fd){
     char client_http_message[4096]={0};
