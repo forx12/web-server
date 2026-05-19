@@ -1,6 +1,7 @@
 #include "thread_pool.h"
 #include<iostream>
-ThreadPool::ThreadPool(size_t pool_len){
+#include<stdexcept>
+ThreadPool::ThreadPool(size_t pool_len):ifstop(false){
     for(size_t i=0;i<pool_len;i++){
         works.emplace_back([this]{
             while(true){
@@ -8,21 +9,21 @@ ThreadPool::ThreadPool(size_t pool_len){
                 {
                     unique_lock<mutex> lock(this->queue_mutex);
                     conditions.wait(lock,[this]{
-                        return this->stop||!this->tasks.empty();
+                        return this->ifstop||!this->tasks.empty();
                     });
-                    if(this->stop||this->tasks.empty()) return;
+                    if(this->ifstop||this->tasks.empty()) return;
                     task=move(tasks.front());
                     this->tasks.pop();
                 }
                 task();
             }
-        })
+        });
     }
 }
-ThreadPool::enqueue(function<void()> task){
+void ThreadPool::enqueue(function<void()> task){
     {
         unique_lock<mutex> lock(this->queue_mutex);
-        if (this->stop) {
+        if (this->ifstop) {
             throw runtime_error("enqueue on stopped ThreadPool");
         }
         tasks.emplace(move(task));
@@ -32,13 +33,13 @@ ThreadPool::enqueue(function<void()> task){
 ThreadPool::~ThreadPool(){
     stop();
 }
-ThreadPool::stop(){
+void ThreadPool::stop(){
     {
         unique_lock<mutex> lock(this->queue_mutex);
-        this->stop=false;
+        this->ifstop=true;
     }
     conditions.notify_all();
-    for(work:this->works){
+    for(thread &work:this->works){
         if(work.joinable()) work.join();
     }
 }

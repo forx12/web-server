@@ -13,6 +13,14 @@ HttpServer* HttpServer::instance = nullptr;
 HttpServer::HttpServer(int port, const string& web_root)//设置默认参数
     :server_fd(-1),port(port),web_root(web_root),running(false),thread_pool(nullptr){
         instance=this;
+        const char* project_root = "/home/dev/webserver_stage2";
+        if (chdir(project_root) == 0) {
+            std::cout << "工作目录已设置为: " << project_root << std::endl;
+        } 
+        else {
+            std::cerr << "错误：无法设置工作目录到 " << project_root 
+            << " (" << strerror(errno) << ")" << std::endl;
+        }
     }
 HttpServer::~HttpServer(){
     stop();
@@ -60,7 +68,7 @@ void HttpServer::stop(){
     }
 }
 void HttpServer::run(){
-    thread_pool=new ThreadPool(4);
+    thread_pool=new ThreadPool(2);
     int client_num=0;//接入客户端的数量
     signal(SIGINT,HttpServer::signalHandler);//将ctrlc信号和信号接收函数绑定
     while(running){

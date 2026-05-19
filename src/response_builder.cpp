@@ -44,6 +44,7 @@ string Response_Builder::bulid(const HttpRequest& request){
         return buildErrorResponse(403,"Forbidden","不允许遍历访问");
     }
     path_total="./www"+path_total;
+    cout<<"当前访问的路径："<<path_total<<endl;
     if(!FileHandler::exists(path_total)){
         return buildErrorResponse(404,"Not Found","文件路径不存在");
     }
